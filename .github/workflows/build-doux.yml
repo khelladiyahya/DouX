@@ -17,8 +17,9 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Theos
+      - name: Setup Theos & Tools
         run: |
+          brew install ldid dpkg
           sudo mkdir -p /opt/theos
           sudo chown -R $(whoami) /opt/theos
           git clone --recursive https://github.com/theos/theos.git /opt/theos
@@ -30,8 +31,8 @@ jobs:
         run: |
           make package THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64 FINALPACKAGE=1
           mkdir -p out
-          cp packages/*.deb out/
-          cp .theos/obj/arm64/DouX.dylib out/ || cp .theos/obj/DouX.dylib out/
+          cp packages/*.deb out/ || true
+          cp .theos/obj/arm64/DouX.dylib out/ 2>/dev/null || cp .theos/obj/DouX.dylib out/ 2>/dev/null || find .theos/obj -name 'DouX.dylib' -exec cp {} out/ \;
 
       - name: Upload DouX tweak (deb + dylib)
         uses: actions/upload-artifact@v4
