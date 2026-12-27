@@ -1,0 +1,40 @@
+name: Build DouX Quick
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: "(Optionnel) URL directe d'un IPA TikTok décrypté"
+        default: ""
+        required: false
+        type: string
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Theos
+        run: |
+          sudo mkdir -p /opt/theos
+          sudo chown -R $(whoami) /opt/theos
+          git clone --recursive https://github.com/theos/theos.git /opt/theos
+          curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C /opt/theos/sdks
+
+      - name: Build DouX dylib & deb
+        env:
+          THEOS: /opt/theos
+        run: |
+          make package THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64 FINALPACKAGE=1
+          mkdir -p out
+          cp packages/*.deb out/
+          cp .theos/obj/arm64/DouX.dylib out/ || cp .theos/obj/DouX.dylib out/
+
+      - name: Upload DouX tweak (deb + dylib)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DouX-Quick-Tweak
+          path: out/*
