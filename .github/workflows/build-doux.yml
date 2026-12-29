@@ -25,10 +25,11 @@ jobs:
           git clone --recursive https://github.com/theos/theos.git /opt/theos
           curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C /opt/theos/sdks
 
-      - name: Build DouX dylib & deb
+      - name: Build DouX dylib & deb (standalone)
         env:
           THEOS: /opt/theos
         run: |
+          git apply scripts/compile_jgprogresshud.patch
           make package THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64 FINALPACKAGE=1
           mkdir -p out
           cp packages/*.deb out/ || true
