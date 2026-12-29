@@ -25,15 +25,17 @@ jobs:
           git clone --recursive https://github.com/theos/theos.git /opt/theos
           curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C /opt/theos/sdks
 
-      - name: Build DouX dylib & deb (standalone)
+      - name: Build DouX dylib & deb (zero substrate)
         env:
           THEOS: /opt/theos
         run: |
           git apply scripts/compile_jgprogresshud.patch
-          make package THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64 FINALPACKAGE=1
+          sed -i '' '1s/^/LOGOS_DEFAULT_GENERATOR = internal\n/' Makefile
+          make package ARCHS=arm64 FINALPACKAGE=1 LOGOS_DEFAULT_GENERATOR=internal
           mkdir -p out
           cp packages/*.deb out/ || true
-          cp .theos/obj/arm64/DouX.dylib out/ 2>/dev/null || cp .theos/obj/DouX.dylib out/ 2>/dev/null || find .theos/obj -name 'DouX.dylib' -exec cp {} out/ \;
+          find .theos/obj -name 'DouX.dylib' -exec cp {} out/ \;
+          otool -L out/DouX.dylib
 
       - name: Upload DouX tweak (deb + dylib)
         uses: actions/upload-artifact@v4
